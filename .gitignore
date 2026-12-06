@@ -39,3 +39,25 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+.env.production
+.env.local
+
+# Local APKs & release artifacts
+*.apk
+*.aab
+*.zip
+mobile-release.json
+
+# Windows / Gradle / CMake / Editor
+.cxx/
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+.vscode/
+.idea/
+Thumbs.db
+
+# Environment files (keep only .env.example if tracked)
+.env
+.env.test

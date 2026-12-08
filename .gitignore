@@ -46,7 +46,6 @@ yarn-error.*
 *.apk
 *.aab
 *.zip
-mobile-release.json
 
 # Windows / Gradle / CMake / Editor
 .cxx/

@@ -6,9 +6,9 @@
     "sizeBytes": 0
   },
   "test": {
-    "version": "1.1.0",
-    "apkUrl": "https://github.com/aditya301200/MotoVault_mobile/releases/download/v1.1.0-test/MotoVault-Test-v1.1.0.apk",
-    "notes": "Test build 1.1.0: updated chart animations, Jupiter odometer flow, service dropdown, YMD expiry badges, and settlement confirmation.",
+    "version": "1.1.2",
+    "apkUrl": "https://github.com/aditya301200/MotoVault_mobile/releases/tag/v1.1.2-test/apk-release.apk",
+    "notes": "Test build 1.1.2",
     "sizeBytes": 0
   }
 }

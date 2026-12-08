@@ -1,5 +1,6 @@
 // app.config.ts
 import { ExpoConfig, ConfigContext } from 'expo/config';
+import pkg from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const isProd = process.env.EXPO_PUBLIC_APP_ENV === 'production';
@@ -8,13 +9,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: isProd ? 'MotoVault' : 'MotoVault (Test)',
     slug: 'motovault-mobile',
-    version: '1.0.0',
+    version: isProd
+      ? pkg.version || '1.0.0'
+      : (pkg as any).testVersion || pkg.version || '1.1.0',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'dark',
     android: {
       package: isProd ? 'com.aditya.motovault' : 'com.aditya.motovault.test',
-      versionCode: 1,
+      versionCode: isProd
+        ? (pkg as any).androidVersionCode || 1
+        : (pkg as any).testVersionCode || (pkg as any).androidVersionCode || 1,
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#020617',

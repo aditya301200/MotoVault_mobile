@@ -735,199 +735,218 @@ function MotoVaultShell() {
         style={styles.pager}
       >
         <View style={{ width: screenWidth, flex: 1 }}>
-        <FuelRangeTab
-          logsChronological={logsChronological}
-          redemptions={redemptions}
-          onRedeemFP={(fp, note, isoDate) =>
-            runWriteAction(
-              'Recording FP redemption...',
-              async () => {
-                if (IS_PROD) {
-                  await addFpRedemption(fp, note, isoDate);
-                } else {
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    redemptions: [
-                      {
-                        id: `sb-fp-${Date.now()}`,
-                        iso_date: isoDate || getTodayISTISO(),
-                        fp,
-                        rupee_value: Math.round(fp * 0.9 * 100) / 100,
-                        note: note || '',
-                        created_at: new Date().toISOString(),
-                      },
-                      ...curr.redemptions,
-                    ],
-                  }));
-                }
-              },
-              `Redeemed ${fp} FP!`
-            )
-          }
-          onDeleteRedemption={(id) =>
-            runWriteAction(
-              'Deleting FP redemption...',
-              async () => {
-                if (IS_PROD) {
-                  await deleteFpRedemption(id);
-                } else {
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    redemptions: curr.redemptions.filter((r) => r.id !== id),
-                  }));
-                }
-              },
-              'Deleted FP redemption.'
-            )
-          }
-          vehicleFilter={vehicleFilter}
-          onChangeVehicleFilter={setVehicleFilter}
-          refreshing={isRefreshing}
-          onRefresh={() => pullLatestFromSupabase(true)}
-          onScrollActivity={recordActivity}
-        />
-      </View>
+          <FuelRangeTab
+            logsChronological={logsChronological}
+            redemptions={redemptions}
+            onRedeemFP={(fp, note, isoDate) =>
+              runWriteAction(
+                'Recording FP redemption...',
+                async () => {
+                  if (IS_PROD) {
+                    await addFpRedemption(fp, note, isoDate);
+                  } else {
+                    await applyLocalTestMutation((curr) => ({
+                      ...curr,
+                      redemptions: [
+                        {
+                          id: `sb-fp-${Date.now()}`,
+                          iso_date: isoDate || getTodayISTISO(),
+                          fp,
+                          rupee_value: Math.round(fp * 0.9 * 100) / 100,
+                          note: note || '',
+                          created_at: new Date().toISOString(),
+                        },
+                        ...curr.redemptions,
+                      ],
+                    }));
+                  }
+                },
+                `Redeemed ${fp} FP!`
+              )
+            }
+            onDeleteRedemption={(id) =>
+              runWriteAction(
+                'Deleting FP redemption...',
+                async () => {
+                  if (IS_PROD) {
+                    await deleteFpRedemption(id);
+                  } else {
+                    await applyLocalTestMutation((curr) => ({
+                      ...curr,
+                      redemptions: curr.redemptions.filter((r) => r.id !== id),
+                    }));
+                  }
+                },
+                'Deleted FP redemption.'
+              )
+            }
+            vehicleFilter={vehicleFilter}
+            onChangeVehicleFilter={setVehicleFilter}
+            refreshing={isRefreshing}
+            onRefresh={() => pullLatestFromSupabase(true)}
+            onScrollActivity={recordActivity}
+          />
+        </View>
 
-      <View style={{ width: screenWidth, flex: 1 }}>
+        <View style={{ width: screenWidth, flex: 1 }}>
           <TrendsTab
             logsChronological={logsChronological}
             vehicleFilter={vehicleFilter}
             partialPayments={partialPayments}
-          settlementHistory={settlementHistory}
-          onAddPartialPayment={(amt, note, isoDate) =>
-            runWriteAction(
-              'Saving bit payment...',
-              async () => {
-                if (IS_PROD) {
-                  await addPartialPayment(amt, note, isoDate);
-                } else {
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    partialPayments: [
-                      {
-                        id: `sb-bit-${Date.now()}`,
-                        iso_date: isoDate || getTodayISTISO(),
-                        amount: amt,
-                        note: note || '',
-                        created_at: new Date().toISOString(),
-                      },
-                      ...curr.partialPayments,
-                    ],
-                  }));
-                }
-              },
-              `Recorded ₹${amt} bit payment.`
-            )
-          }
-          onDeletePartialPayment={(id) =>
-            runWriteAction(
-              'Removing bit payment...',
-              async () => {
-                if (IS_PROD) {
-                  await deletePartialPayment(id);
-                } else {
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    partialPayments: curr.partialPayments.filter(
-                      (p) => p.id !== id
-                    ),
-                  }));
-                }
-              },
-              'Removed bit payment.'
-            )
-          }
-          onSettleCycle={(logIds, amount, mode, dateRangeLabel, activeBits) =>
-            runWriteAction(
-              'Settling Jupiter cycle...',
-              async () => {
-                if (IS_PROD) {
-                  await settleAbhijitCycle(
-                    logIds,
-                    amount,
-                    mode,
-                    dateRangeLabel,
-                    activeBits
-                  );
-                } else {
-                  const cycleId = `sb-cyc-${Date.now()}`;
-                  const bitIdSet = new Set(activeBits.map((b) => b.id));
-                  const logIdSet = new Set(logIds);
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    logs: curr.logs.map((l) =>
-                      logIdSet.has(l.id) ? { ...l, settled_cycle_id: cycleId } : l
-                    ),
-                    partialPayments: curr.partialPayments.filter(
-                      (p) => !bitIdSet.has(p.id)
-                    ),
-                    settlementHistory: [
-                      {
-                        id: cycleId,
-                        settled_date: getTodayISTISO(),
-                        amount,
-                        mode,
-                        log_ids: logIds,
-                        log_count: logIds.length,
-                        date_range: dateRangeLabel,
-                        bits_included: activeBits,
-                        created_at: new Date().toISOString(),
-                      },
-                      ...curr.settlementHistory,
-                    ],
-                  }));
-                }
-              },
-              `Settled ₹${amount} cycle!`
-            )
-          }
-          onRevertCycle={(cycle) =>
-            runWriteAction(
-              'Reverting settlement...',
-              async () => {
-                if (IS_PROD) {
-                  await revertSettlementCycle(cycle);
-                } else {
-                  const logIdSet = new Set(cycle.log_ids || []);
-                  const restoredBits = cycle.bits_included || [];
-                  await applyLocalTestMutation((curr) => ({
-                    ...curr,
-                    logs: curr.logs.map((l) =>
-                      logIdSet.has(l.id) ? { ...l, settled_cycle_id: null } : l
-                    ),
-                    partialPayments: [...restoredBits, ...curr.partialPayments],
-                    settlementHistory: curr.settlementHistory.filter(
-                      (c) => c.id !== cycle.id
-                    ),
-                  }));
-                }
-              },
-              `Reverted ${cycle.settled_date} settlement.`
-            )
-          }
-          refreshing={isRefreshing}
-          onRefresh={() => pullLatestFromSupabase(true)}
-          onScrollActivity={recordActivity}
-        />
-      </View>
+            settlementHistory={settlementHistory}
+            onAddPartialPayment={(amt, note, isoDate) =>
+              runWriteAction(
+                'Saving bit payment...',
+                async () => {
+                  if (IS_PROD) {
+                    await addPartialPayment(amt, note, isoDate);
+                  } else {
+                    await applyLocalTestMutation((curr) => ({
+                      ...curr,
+                      partialPayments: [
+                        {
+                          id: `sb-bit-${Date.now()}`,
+                          iso_date: isoDate || getTodayISTISO(),
+                          amount: amt,
+                          note: note || '',
+                          created_at: new Date().toISOString(),
+                        },
+                        ...curr.partialPayments,
+                      ],
+                    }));
+                  }
+                },
+                `Recorded ₹${amt} bit payment.`
+              )
+            }
+            onDeletePartialPayment={(id) =>
+              runWriteAction(
+                'Removing bit payment...',
+                async () => {
+                  if (IS_PROD) {
+                    await deletePartialPayment(id);
+                  } else {
+                    await applyLocalTestMutation((curr) => ({
+                      ...curr,
+                      partialPayments: curr.partialPayments.filter(
+                        (p) => p.id !== id
+                      ),
+                    }));
+                  }
+                },
+                'Removed bit payment.'
+              )
+            }
+            onSettleCycle={(
+              logIds,
+              amount,
+              mode,
+              dateRangeLabel,
+              activeBits,
+              paidDate
+            ) => {
+              const effectivePaidDate = paidDate || getTodayISTISO();
+              openConfirm(
+                'warning',
+                'Confirm Settlement?',
+                `Settle ₹${amount.toLocaleString('en-IN')} (${mode.toUpperCase()}) for ${logIds.length} Jupiter refill(s) marked paid on ${formatDisplayDate(effectivePaidDate)}?`,
+                'Confirm Settle',
+                () =>
+                  runWriteAction(
+                    'Settling Jupiter cycle...',
+                    async () => {
+                      if (IS_PROD) {
+                        await settleAbhijitCycle(
+                          logIds,
+                          amount,
+                          mode,
+                          dateRangeLabel,
+                          activeBits
+                        );
+                      } else {
+                        const cycleId = `sb-cyc-${Date.now()}`;
+                        const bitIdSet = new Set(activeBits.map((b) => b.id));
+                        const logIdSet = new Set(logIds);
+                        await applyLocalTestMutation((curr) => ({
+                          ...curr,
+                          logs: curr.logs.map((l) =>
+                            logIdSet.has(l.id)
+                              ? { ...l, settled_cycle_id: cycleId }
+                              : l
+                          ),
+                          partialPayments: curr.partialPayments.filter(
+                            (p) => !bitIdSet.has(p.id)
+                          ),
+                          settlementHistory: [
+                            {
+                              id: cycleId,
+                              settled_date: effectivePaidDate,
+                              amount,
+                              mode,
+                              log_ids: logIds,
+                              log_count: logIds.length,
+                              date_range: dateRangeLabel,
+                              bits_included: activeBits,
+                              created_at: new Date().toISOString(),
+                            },
+                            ...curr.settlementHistory,
+                          ],
+                        }));
+                      }
+                    },
+                    `Settled ₹${amount} cycle on ${formatDisplayDate(effectivePaidDate)}!`
+                  )
+              );
+              return Promise.resolve();
+            }
+            }
+            onRevertCycle={(cycle) =>
+              runWriteAction(
+                'Reverting settlement...',
+                async () => {
+                  if (IS_PROD) {
+                    await revertSettlementCycle(cycle);
+                  } else {
+                    const logIdSet = new Set(cycle.log_ids || []);
+                    const restoredBits = cycle.bits_included || [];
+                    await applyLocalTestMutation((curr) => ({
+                      ...curr,
+                      logs: curr.logs.map((l) =>
+                        logIdSet.has(l.id) ? { ...l, settled_cycle_id: null } : l
+                      ),
+                      partialPayments: [...restoredBits, ...curr.partialPayments],
+                      settlementHistory: curr.settlementHistory.filter(
+                        (c) => c.id !== cycle.id
+                      ),
+                    }));
+                  }
+                },
+                `Reverted ${cycle.settled_date} settlement.`
+              )
+            }
+            refreshing={isRefreshing}
+            onRefresh={() => pullLatestFromSupabase(true)}
+            onScrollActivity={recordActivity}
+          />
+        </View>
 
-      <View style={{ width: screenWidth, flex: 1 }}>
-        <ServiceDocsTab
-          maintenanceLogs={activeMaintenance}
-          vehicleDocs={vehicleDocs}
-          onEditDocs={() => setDocsModalOpen(true)}
-          onSyncReminders={handleSyncReminders}
-          onEditLog={(item) => {
-            setEditingLog(item);
-            setLogModalDefaultType('maintenance');
-            setLogModalOpen(true);
-          }}
-          onDeleteLog={handleDeleteLog}
-          refreshing={isRefreshing}
-          onRefresh={() => pullLatestFromSupabase(true)}
-          onScrollActivity={recordActivity}
-        />
-      </View>
+        <View style={{ width: screenWidth, flex: 1 }}>
+          <ServiceDocsTab
+            maintenanceLogs={activeMaintenance}
+            vehicleDocs={vehicleDocs}
+            onEditDocs={() => setDocsModalOpen(true)}
+            onSyncReminders={handleSyncReminders}
+            onEditLog={(item) => {
+              setEditingLog(item);
+              setLogModalDefaultType('maintenance');
+              setLogModalOpen(true);
+            }}
+            onDeleteLog={handleDeleteLog}
+            refreshing={isRefreshing}
+            onRefresh={() => pullLatestFromSupabase(true)}
+            onScrollActivity={recordActivity}
+          />
+        </View>
 
         <View style={{ width: screenWidth, flex: 1 }}>
           <HistoryTab

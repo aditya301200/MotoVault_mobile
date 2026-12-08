@@ -1,6 +1,7 @@
 {
   "name": "motovault_app",
   "version": "1.0.0",
+  "testVersion": "1.1.2",
   "main": "index.ts",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -38,7 +39,13 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "version:ota": "node scripts/bump-version.js ota prod",
+    "version:build": "node scripts/bump-version.js build prod",
+    "version:ota:test": "node scripts/bump-version.js ota test",
+    "version:build:test": "node scripts/bump-version.js build test"
   },
-  "private": true
+  "private": true,
+  "androidVersionCode": 1,
+  "testVersionCode": 113
 }

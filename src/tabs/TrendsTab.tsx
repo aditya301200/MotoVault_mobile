@@ -41,6 +41,7 @@ import {
   formatDisplayDate,
 } from '../utils/calculations';
 import MobileDateRangePicker from '../components/MobileDateRangePicker';
+import MobileSingleDatePicker from '../components/MobileSingleDatePicker';
 
 type TrendMetric = 'kmpl' | 'pricePerLitre' | 'costPerKm';
 type TrendBucket = 'day' | 'month' | 'quarter' | 'year' | 'range';
@@ -57,7 +58,8 @@ interface TrendsTabProps {
     amount: number,
     mode: SettlementMode,
     dateRangeLabel: string,
-    activeBits: PartialPayment[]
+    activeBits: PartialPayment[],
+    paidDate?: string
   ) => Promise<void>;
   onRevertCycle: (cycle: SettlementCycle) => Promise<void>;
   refreshing: boolean;
@@ -85,19 +87,21 @@ export default function TrendsTab({
   const [bitOpen, setBitOpen] = useState(false);
   const [bitAmountText, setBitAmountText] = useState('');
   const [bitNote, setBitNote] = useState('UPI');
+  const [bitDate, setBitDate] = useState<string>(() => getTodayISTISO());
+  const [paidDate, setPaidDate] = useState<string>(() => getTodayISTISO());
   const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
   const chartTransition = useRef(new Animated.Value(1)).current;
 
   React.useEffect(() => {
-    setSelectedPointIdx(null);
-    chartTransition.setValue(0.35);
-    Animated.timing(chartTransition, {
-      toValue: 1,
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [metric, bucket, vehicleFilter, chartTransition]);
+      setSelectedPointIdx(null);
+      chartTransition.setValue(0);
+      Animated.timing(chartTransition, {
+        toValue: 1,
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    }, [metric, bucket, vehicleFilter, chartTransition]);
 
   const { minLogDate, maxLogDate, logDateSet } = useMemo(() => {
     const set = new Set<string>();
@@ -177,17 +181,35 @@ export default function TrendsTab({
       }));
     }
 
-    const grouped = new Map<string, number[]>();
+    const grouped = new Map<
+      string,
+      {
+        fullTitle: string;
+        vals: number[];
+        costSum: number;
+        distSum: number;
+        litSum: number;
+        rateSum: number;
+        mileageSum: number;
+        runSum: number;
+      }
+    >();
+
     for (const l of valid) {
       const iso = l.isoDate || getTodayISTISO();
       const [y, m] = iso.split('-');
       let key = iso.slice(5);
-      if (bucket === 'month') key = `${m}-${y.slice(2)}`;
-      else if (bucket === 'quarter') {
+      let fullTitle = l.displayDate;
+      if (bucket === 'month') {
+        key = `${m}-${y.slice(2)}`;
+        fullTitle = `${m}-${y}`;
+      } else if (bucket === 'quarter') {
         const q = Math.ceil((Number(m) || 1) / 3);
         key = `Q${q} ${y.slice(2)}`;
+        fullTitle = `Q${q} ${y}`;
       } else if (bucket === 'year') {
         key = y;
+        fullTitle = `Year ${y}`;
       }
 
       const val =
@@ -197,26 +219,58 @@ export default function TrendsTab({
             ? Number(l.fuel_cost_per_km)
             : Number(l.mileage_kmpl);
 
-      if (!grouped.has(key)) grouped.set(key, []);
-      grouped.get(key)!.push(val);
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          fullTitle,
+          vals: [],
+          costSum: 0,
+          distSum: 0,
+          litSum: 0,
+          rateSum: 0,
+          mileageSum: 0,
+          runSum: 0,
+        });
+      }
+      const g = grouped.get(key)!;
+      g.vals.push(val);
+      g.costSum += Number(l.total_cost) || 0;
+      g.distSum += Number(l.distance_km) || 0;
+      g.litSum += Number(l.litres) || 0;
+      g.rateSum += Number(l.price_per_litre) || 0;
+      g.mileageSum += Number(l.mileage_kmpl) || 0;
+      g.runSum += Number(l.fuel_cost_per_km) || 0;
     }
 
     return Array.from(grouped.entries())
       .slice(-16)
-      .map(([label, arr]) => {
-        const avg = +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2);
+      .map(([label, g]) => {
+        const count = g.vals.length;
+        const avg = +(g.vals.reduce((a, b) => a + b, 0) / count).toFixed(2);
+        const avgMileage =
+          g.litSum > 0
+            ? +(g.distSum / g.litSum).toFixed(2)
+            : +(g.mileageSum / count).toFixed(2);
+        const avgRate =
+          g.litSum > 0
+            ? +(g.costSum / g.litSum).toFixed(2)
+            : +(g.rateSum / count).toFixed(2);
+        const avgRun =
+          g.distSum > 0
+            ? +(g.costSum / g.distSum).toFixed(2)
+            : +(g.runSum / count).toFixed(2);
+
         return {
           label,
-          fullDate: label,
-          vehicleName: scopeLabel,
-          totalCost: 0,
-          mileage: metric === 'kmpl' ? avg : 0,
-          petrolRate: metric === 'pricePerLitre' ? avg : 0,
-          runningCost: metric === 'costPerKm' ? avg : 0,
-          distanceKm: 0,
-          litres: 0,
-          isSingleEntry: false,
-          summaryCount: arr.length,
+          fullDate: g.fullTitle,
+          vehicleName: `${count} fill-ups`,
+          totalCost: +g.costSum.toFixed(2),
+          mileage: avgMileage,
+          petrolRate: avgRate,
+          runningCost: avgRun,
+          distanceKm: +g.distSum.toFixed(1),
+          litres: +g.litSum.toFixed(2),
+          isSingleEntry: true,
+          summaryCount: count,
           value: avg,
         };
       });
@@ -308,9 +362,14 @@ export default function TrendsTab({
         settlementStats.partialPayments
       );
     } else {
-      await onAddPartialPayment(amt, bitNote.trim() || 'UPI', getTodayISTISO());
+      await onAddPartialPayment(
+        amt,
+        bitNote.trim() || 'UPI',
+        bitDate || getTodayISTISO()
+      );
     }
     setBitAmountText('');
+    setBitDate(getTodayISTISO());
     setBitOpen(false);
   };
 
@@ -453,11 +512,20 @@ export default function TrendsTab({
               style={[
                 styles.plotStage,
                 {
-                  opacity: chartTransition,
+                  opacity: chartTransition.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.15, 1],
+                  }),
                   transform: [
                     {
+                      translateX: chartTransition.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [18, 0],
+                      }),
+                    },
+                    {
                       scale: chartTransition.interpolate({
-                        inputRange: [0.35, 1],
+                        inputRange: [0, 1],
                         outputRange: [0.97, 1],
                       }),
                     },
@@ -688,10 +756,28 @@ export default function TrendsTab({
             Gross: ₹{settlementStats.grossTotal.toLocaleString('en-IN')} • FP Cashback: -₹
             {settlementStats.fpDiscount} ({settlementStats.roundedFP} FP)
           </Text>
+          {settlementStats.count > 0 && (
+            <View style={{ marginTop: 8, gap: 4 }}>
+              <Text style={styles.mutedText}>Amount Paid Date</Text>
+              <MobileSingleDatePicker
+                value={paidDate}
+                onChange={(iso) => setPaidDate(iso)}
+                placeholder="Select paid date"
+                logDateSet={logDateSet}
+              />
+            </View>
+          )}
         </View>
 
         {ALLOW_WRITES && bitOpen && settlementStats.count > 0 && (
           <View style={styles.inlineForm}>
+            <Text style={styles.mutedText}>Bit Payment Date</Text>
+            <MobileSingleDatePicker
+              value={bitDate}
+              onChange={(iso) => setBitDate(iso)}
+              placeholder="Select bit payment date"
+              logDateSet={logDateSet}
+            />
             <TextInput
               style={styles.input}
               keyboardType="numeric"
@@ -754,7 +840,8 @@ export default function TrendsTab({
                     activePayable,
                     settlementMode,
                     settlementStats.dateRangeLabel,
-                    settlementStats.partialPayments
+                    settlementStats.partialPayments,
+                    paidDate
                   )
                 }
               >

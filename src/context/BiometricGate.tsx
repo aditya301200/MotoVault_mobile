@@ -15,11 +15,13 @@ import {
   AppState,
   AppStateStatus,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Fingerprint, Lock } from 'lucide-react-native';
 import { useAuth } from './AuthContext';
 
 const BACKGROUND_LOCK_MS = 30 * 1000; // Auto-lock if in background > 30 seconds
+const LAST_BACKGROUND_KEY = '@motovault_last_background_ms_v1';
 
 interface BiometricContextValue {
   lockNow: () => void;
@@ -29,10 +31,11 @@ const BiometricContext = createContext<BiometricContextValue | null>(null);
 
 export function BiometricGate({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const backgroundedAtRef = useRef<number | null>(null);
+  const initializedForUserRef = useRef<string | null>(null);
 
   const promptUnlock = useCallback(async () => {
     setErrorMsg('');
@@ -66,20 +69,44 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!user) {
-      setLocked(false);
+      initializedForUserRef.current = null;
       backgroundedAtRef.current = null;
+      setLocked(false);
       return;
     }
 
-    const handleState = (nextState: AppStateStatus) => {
+    // Lock on every fresh app launch / after clearing from background
+    if (initializedForUserRef.current !== user.id) {
+      initializedForUserRef.current = user.id;
+      setLocked(true);
+    }
+
+    const handleState = async (nextState: AppStateStatus) => {
       if (nextState === 'background' || nextState === 'inactive') {
+        const now = Date.now();
         if (backgroundedAtRef.current === null) {
-          backgroundedAtRef.current = Date.now();
+          backgroundedAtRef.current = now;
+        }
+        try {
+          await AsyncStorage.setItem(LAST_BACKGROUND_KEY, String(now));
+        } catch {
+          // Ignore storage write errors
         }
       } else if (nextState === 'active') {
-        const leftAt = backgroundedAtRef.current;
+        const memLeftAt = backgroundedAtRef.current;
         backgroundedAtRef.current = null;
-        if (leftAt !== null && Date.now() - leftAt > BACKGROUND_LOCK_MS) {
+
+        let persistedLeftAt: number | null = null;
+        try {
+          const raw = await AsyncStorage.getItem(LAST_BACKGROUND_KEY);
+          if (raw) persistedLeftAt = Number(raw);
+          await AsyncStorage.removeItem(LAST_BACKGROUND_KEY);
+        } catch {
+          // Ignore storage read errors
+        }
+
+        const leftAt = memLeftAt ?? persistedLeftAt;
+        if (leftAt !== null && Date.now() - leftAt >= BACKGROUND_LOCK_MS) {
           setLocked(true);
         }
       }

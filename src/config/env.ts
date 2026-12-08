@@ -21,7 +21,7 @@ export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 // Host a small JSON file on GitHub (e.g., raw.githubusercontent.com/aditya301200/motovault/main/mobile-release.json)
 export const UPDATE_MANIFEST_URL =
   process.env.EXPO_PUBLIC_UPDATE_MANIFEST_URL ||
-  'https://raw.githubusercontent.com/aditya301200/motovault/main/mobile-release.json';
+  'https://raw.githubusercontent.com/aditya301200/MotoVault_mobile/main/mobile-release.json';
 
 export const SUPABASE_URL =
   process.env.EXPO_PUBLIC_SUPABASE_URL ||

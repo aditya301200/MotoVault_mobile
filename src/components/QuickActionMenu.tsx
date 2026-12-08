@@ -5,11 +5,11 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Modal,
   Pressable,
   Animated,
   Easing,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Fuel,
   Wrench,
@@ -42,6 +42,7 @@ export default function QuickActionMenu({
   onExportJsonBackup,
   onSyncReminders,
 }: QuickActionMenuProps) {
+  const insets = useSafeAreaInsets();
   const [rendered, setRendered] = useState(visible);
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -70,144 +71,137 @@ export default function QuickActionMenu({
 
   const translateY = slideAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [110, 0],
+    outputRange: [260, 0],
   });
 
   const opacity = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
+    inputRange: [0, 0.25, 1],
+    outputRange: [0, 1, 1],
   });
 
   const triggerAfterClose = (fn: () => void) => {
     onClose();
-    setTimeout(fn, 180);
+    setTimeout(fn, 170);
   };
 
+  const bottomOffset = Math.max(insets.bottom, 10) + 74;
+
   return (
-    <Modal
-      transparent
-      animationType="none"
-      visible={rendered}
-      onRequestClose={onClose}
-    >
-      <View style={styles.rootContainer}>
-        <Animated.View style={[styles.backdropDim, { opacity }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        </Animated.View>
+    <View pointerEvents="box-none" style={styles.overlayLayer}>
+      {/* Transparent tap-outside area (no blur or dark dim) */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-        {/* Sheet sits behind the floating bottom navbar and slides up out of it */}
-        <Animated.View
-          pointerEvents="box-none"
-          style={[
-            styles.sheetWrapper,
-            {
-              opacity,
-              transform: [{ translateY }],
-            },
-          ]}
-        >
-          <View style={styles.sheet}>
-            <View style={styles.header}>
-              <View>
-                <Text style={styles.title}>Quick Actions</Text>
-                <Text style={styles.subtitle}>
-                  Logs, spreadsheets, JSON backup & reminders
-                </Text>
-              </View>
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <X color="#94a3b8" size={18} />
-              </TouchableOpacity>
+      {/* Slides up from behind CurvedBottomNav (zIndex 40 < navbar zIndex 50) */}
+      <Animated.View
+        style={[
+          styles.sheetWrapper,
+          {
+            bottom: bottomOffset,
+            opacity,
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        <View style={styles.sheet}>
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.title}>Quick Actions</Text>
+              <Text style={styles.subtitle}>
+                Logs, spreadsheets, JSON backup & reminders
+              </Text>
             </View>
-
-            <View style={styles.grid2Col}>
-              {ALLOW_WRITES && (
-                <>
-                  <TouchableOpacity
-                    style={styles.card2Col}
-                    onPress={() => triggerAfterClose(onAddFuel)}
-                  >
-                    <Fuel color="#f59e0b" size={20} />
-                    <Text style={styles.actionLabel}>Add Fuel Log</Text>
-                    <Text style={styles.actionHint}>Trip B or Odometer</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.card2Col}
-                    onPress={() => triggerAfterClose(onAddMaintenance)}
-                  >
-                    <Wrench color="#38bdf8" size={20} />
-                    <Text style={styles.actionLabel}>Add Service</Text>
-                    <Text style={styles.actionHint}>Oil, chain, or repair</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.card2Col}
-                    onPress={() => triggerAfterClose(onImportExcel)}
-                  >
-                    <Upload color="#34d399" size={20} />
-                    <Text style={styles.actionLabel}>Import Excel</Text>
-                    <Text style={styles.actionHint}>Dedupe & load rows</Text>
-                  </TouchableOpacity>
-                </>
-              )}
-
-              <TouchableOpacity
-                style={styles.card2Col}
-                onPress={() => triggerAfterClose(onExportExcel)}
-              >
-                <Download color="#c084fc" size={20} />
-                <Text style={styles.actionLabel}>Export .xlsx</Text>
-                <Text style={styles.actionHint}>Choose save folder</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.card2Col}
-                onPress={() => triggerAfterClose(onExportJsonBackup)}
-              >
-                <FileJson color="#38bdf8" size={20} />
-                <Text style={styles.actionLabel}>JSON Backup</Text>
-                <Text style={styles.actionHint}>Full data snapshot</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.card2Col}
-                onPress={() => triggerAfterClose(onSyncReminders)}
-              >
-                <BellRing color="#fbbf24" size={20} />
-                <Text style={styles.actionLabel}>Sync Reminders</Text>
-                <Text style={styles.actionHint}>PUC & Insurance</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+              <X color="#94a3b8" size={18} />
+            </TouchableOpacity>
           </View>
-        </Animated.View>
-      </View>
-    </Modal>
+
+          <View style={styles.grid2Col}>
+            {ALLOW_WRITES && (
+              <>
+                <TouchableOpacity
+                  style={styles.card2Col}
+                  onPress={() => triggerAfterClose(onAddFuel)}
+                >
+                  <Fuel color="#f59e0b" size={20} />
+                  <Text style={styles.actionLabel}>Add Fuel Log</Text>
+                  <Text style={styles.actionHint}>Trip B or Odometer</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.card2Col}
+                  onPress={() => triggerAfterClose(onAddMaintenance)}
+                >
+                  <Wrench color="#38bdf8" size={20} />
+                  <Text style={styles.actionLabel}>Add Service</Text>
+                  <Text style={styles.actionHint}>Oil, puncture, or service</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.card2Col}
+                  onPress={() => triggerAfterClose(onImportExcel)}
+                >
+                  <Upload color="#34d399" size={20} />
+                  <Text style={styles.actionLabel}>Import Excel</Text>
+                  <Text style={styles.actionHint}>Dedupe & load rows</Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity
+              style={styles.card2Col}
+              onPress={() => triggerAfterClose(onExportExcel)}
+            >
+              <Download color="#c084fc" size={20} />
+              <Text style={styles.actionLabel}>Export .xlsx</Text>
+              <Text style={styles.actionHint}>Choose save folder</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.card2Col}
+              onPress={() => triggerAfterClose(onExportJsonBackup)}
+            >
+              <FileJson color="#38bdf8" size={20} />
+              <Text style={styles.actionLabel}>JSON Backup</Text>
+              <Text style={styles.actionHint}>Full data snapshot</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.card2Col}
+              onPress={() => triggerAfterClose(onSyncReminders)}
+            >
+              <BellRing color="#fbbf24" size={20} />
+              <Text style={styles.actionLabel}>Sync Reminders</Text>
+              <Text style={styles.actionHint}>PUC & Insurance</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  rootContainer: {
-    flex: 1,
-    justifyContent: 'flex-end',
+  overlayLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 40,
   },
-  backdropDim: {
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: 'rgba(2, 6, 23, 0.72)',
-},
   sheetWrapper: {
-    paddingHorizontal: 14,
-    paddingBottom: 86, // Slides up from behind the bottom navbar
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    zIndex: 41,
   },
   sheet: {
     backgroundColor: '#0f172a',
-    borderColor: '#1e293b',
+    borderColor: '#334155',
     borderWidth: 1,
     borderRadius: 24,
     padding: 16,
+    elevation: 8,
   },
   header: {
     flexDirection: 'row',

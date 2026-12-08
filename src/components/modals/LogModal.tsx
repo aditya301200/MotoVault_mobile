@@ -62,6 +62,18 @@ const PAYMENT_OPTIONS = [
   'UPI / Cash',
 ];
 
+const SERVICE_TYPE_OPTIONS = [
+  'Normal Service',
+  'Engine Oil & Filter Change',
+  'Tyre Puncture Fix',
+  'Chain Clean, Lube & Adjust',
+  'Brake Pad / Shoe Replacement',
+  'Air Filter / Spark Plug Change',
+  'Battery Replacement',
+  'Clutch / Accelerator Cable',
+  'General Repair / Other',
+];
+
 export default function LogModal({
   visible,
   onClose,
@@ -91,7 +103,8 @@ export default function LogModal({
   const [station, setStation] = useState<string>(STATION_OPTIONS[0]);
   const [stationDropdownOpen, setStationDropdownOpen] = useState<boolean>(false);
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_OPTIONS[0]);
-  const [serviceType, setServiceType] = useState<string>('Engine Oil & Filter');
+  const [serviceType, setServiceType] = useState<string>(SERVICE_TYPE_OPTIONS[0]);
+  const [serviceDropdownOpen, setServiceDropdownOpen] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -140,7 +153,7 @@ export default function LogModal({
       setLitresInput(editingItem.litres ? String(editingItem.litres) : '');
       setStation(editingItem.station || STATION_OPTIONS[0]);
       setPaymentMethod(editingItem.payment_method || PAYMENT_OPTIONS[0]);
-      setServiceType(editingItem.service_type || 'Engine Oil & Filter');
+      setServiceType(editingItem.service_type || SERVICE_TYPE_OPTIONS[0]);
       setNotes(editingItem.notes || '');
     } else {
       const initialVeh = VEHICLE_OPTIONS[0];
@@ -155,7 +168,7 @@ export default function LogModal({
       setLitresInput('');
       setStation(STATION_OPTIONS[0]);
       setPaymentMethod(PAYMENT_OPTIONS[0]);
-      setServiceType('Engine Oil & Filter');
+      setServiceType(SERVICE_TYPE_OPTIONS[0]);
       setNotes('');
     }
   }, [visible, editingItem, defaultType, logsChronological]);
@@ -685,33 +698,82 @@ export default function LogModal({
                   </View>
                 </>
               ) : (
-                <>
-                  <View style={styles.group}>
-                    <Text style={styles.label}>Service Type</Text>
-                    <TextInput
-                      style={styles.darkInput}
-                      value={serviceType}
-                      onChangeText={setServiceType}
-                      placeholder="e.g. Engine Oil, Chain Lubing"
-                      placeholderTextColor="#64748b"
-                      onFocus={() => scrollToOffset(180)}
-                    />
-                  </View>
+              <>
+                <View style={styles.group}>
+                  <Text style={styles.label}>Service Type</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownTrigger}
+                    onPress={() => setServiceDropdownOpen(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.dropdownTriggerText} numberOfLines={1}>
+                      {serviceType}
+                    </Text>
+                    <ChevronDown color="#94a3b8" size={16} />
+                  </TouchableOpacity>
 
-                  <View style={styles.group}>
-                    <Text style={styles.label}>Service Cost (₹)</Text>
-                    <TextInput
-                      style={styles.darkInput}
-                      keyboardType="numeric"
-                      value={totalCostInput}
-                      onChangeText={setTotalCostInput}
-                      placeholder="e.g. 650"
-                      placeholderTextColor="#64748b"
-                      onFocus={() => scrollToOffset(220)}
-                    />
-                  </View>
-                </>
-              )}
+                  <Modal
+                    visible={serviceDropdownOpen}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setServiceDropdownOpen(false)}
+                  >
+                    <TouchableOpacity
+                      style={styles.stationBackdrop}
+                      activeOpacity={1}
+                      onPress={() => setServiceDropdownOpen(false)}
+                    >
+                      <View style={styles.stationMenuCard}>
+                        <Text style={styles.stationMenuTitle}>
+                          Select Service Type
+                        </Text>
+                        <ScrollView style={{ maxHeight: 320 }}>
+                          {SERVICE_TYPE_OPTIONS.map((srv) => {
+                            const active = serviceType === srv;
+                            return (
+                              <TouchableOpacity
+                                key={srv}
+                                style={[
+                                  styles.stationMenuItem,
+                                  active && styles.stationMenuItemActive,
+                                  { marginBottom: 6 },
+                                ]}
+                                onPress={() => {
+                                  setServiceType(srv);
+                                  setServiceDropdownOpen(false);
+                                }}
+                              >
+                                <Text
+                                  style={[
+                                    styles.stationMenuText,
+                                    active && styles.stationMenuTextActive,
+                                  ]}
+                                >
+                                  {srv}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      </View>
+                    </TouchableOpacity>
+                  </Modal>
+                </View>
+
+                <View style={styles.group}>
+                  <Text style={styles.label}>Service Cost (₹)</Text>
+                  <TextInput
+                    style={styles.darkInput}
+                    keyboardType="numeric"
+                    value={totalCostInput}
+                    onChangeText={setTotalCostInput}
+                    placeholder="e.g. 650"
+                    placeholderTextColor="#64748b"
+                    onFocus={() => scrollToOffset(220)}
+                  />
+                </View>
+              </>
+            )}
 
               {/* Notes / Remarks */}
               <View style={styles.group}>

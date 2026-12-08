@@ -37,6 +37,20 @@ interface ServiceDocsTabProps {
   onScrollActivity: () => void;
 }
 
+function formatYmdDuration(totalDays: number): string {
+  const absDays = Math.max(0, Math.abs(Math.round(totalDays)));
+  const years = Math.floor(absDays / 365);
+  const remAfterYears = absDays % 365;
+  const months = Math.floor(remAfterYears / 30);
+  const days = remAfterYears % 30;
+
+  const parts: string[] = [];
+  if (years > 0) parts.push(`${years}y`);
+  if (months > 0) parts.push(`${months}m`);
+  if (days > 0 || parts.length === 0) parts.push(`${days}d`);
+  return parts.join(' ');
+}
+
 function getDocBadge(expiryIso?: string) {
   if (!expiryIso) {
     return { label: 'Not set', bg: '#1e293b', fg: '#94a3b8', urgent: false };
@@ -50,22 +64,31 @@ function getDocBadge(expiryIso?: string) {
 
   if (diffDays < 0) {
     return {
-      label: `Expired ${Math.abs(diffDays)}d ago`,
+      label: `Expired ${formatYmdDuration(diffDays)} ago`,
       bg: 'rgba(244, 63, 94, 0.16)',
       fg: '#fb7185',
       urgent: true,
     };
   }
+  if (diffDays === 0) {
+    return {
+      label: 'Expires Today (0d)',
+      bg: 'rgba(245, 158, 11, 0.16)',
+      fg: '#fbbf24',
+      urgent: true,
+    };
+  }
+  const formatted = `${formatYmdDuration(diffDays)} left`;
   if (diffDays <= 15) {
     return {
-      label: diffDays === 0 ? 'Today!' : `${diffDays}d left`,
+      label: formatted,
       bg: 'rgba(245, 158, 11, 0.16)',
       fg: '#fbbf24',
       urgent: true,
     };
   }
   return {
-    label: `${diffDays}d left`,
+    label: formatted,
     bg: 'rgba(16, 185, 129, 0.16)',
     fg: '#34d399',
     urgent: false,

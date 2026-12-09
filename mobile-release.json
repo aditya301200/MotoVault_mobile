@@ -2,7 +2,7 @@
   "prod": {
     "version": "1.1.0",
     "apkUrl": "https://github.com/aditya301200/MotoVault_mobile/releases/download/v1.1.0-prod/MotoVault-Prod-1.1.0.apk",
-    "notes": "Production v1.0.1: updated charts, Jupiter settlement date & confirmation, YMD expiry badges, and biometric lock on app kill.",
+    "notes": "Production v1.1.0: updated charts, Jupiter settlement date & confirmation, YMD expiry badges, and biometric lock on app kill.",
     "sizeBytes": 0
   },
   "test": {
